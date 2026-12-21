@@ -6,11 +6,13 @@ import sys
 import os
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.append('/home/aerion/e-Paper/RaspberryPi_JetsonNano/python/lib')
-#base_dir = os.path.dirname(os.path.abspath(__file__))
-#sys.path.append(
-#	os.path.join(base_dir, "e-Paper", "RaspberryPi_JetsonNano", "python", "lib")
-#)
+base_dir = os.path.dirname(os.path.abspath(__file__))
+
+waveshare_path = os.path.join(
+    base_dir, "e-Paper", "RaspberryPi_JetsonNano", "python", "lib"
+)
+
+sys.path.append(waveshare_path)
 
 from waveshare_epd import epd2in13_V3
 
@@ -39,7 +41,7 @@ def get_lldp_info(interface):
 		print("LLDP request timed out.")
 
 
-def waveshare_display(interface, sysname, port_id, vlan, via):
+def waveshare_display(interface, sysname, port_id, vlan, via, port_description):
 
 	epd = epd2in13_V3.EPD()
 
@@ -52,11 +54,14 @@ def waveshare_display(interface, sysname, port_id, vlan, via):
 	#font = ImageFont.load_default(size=20)
 	font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 16)
 
-	draw.text((5, 25), f"Device : {sysname}", font=font, fill=0)
-	draw.text((5, 43), f"  Port : {port_id}", font=font, fill=0)
-	draw.text((5, 61), f"  VLAN : {vlan}", font=font, fill=0)
-	draw.text((5, 79), f"   VIA : {via}", font=font, fill=0)
-
+	draw.text((5, 2), f"~~~~~~~~~~~~~~~~~~~~~~~~", font=font, fill=0)
+	draw.text((5, 21), f"Switch : {sysname}", font=font, fill=0)
+	draw.text((5, 37), f"  Port : {port_id}", font=font, fill=0)
+	draw.text((5, 53), f"  Desc : {port_description}", font=font, fill=0)
+	draw.text((5, 69), f"  VLAN : {vlan}", font=font, fill=0)
+	draw.text((5, 85), f"   VIA : {via}", font=font, fill=0)
+	draw.text((5, 103), f"~~~~~~~~~~~~~~~~~~~~~~~~", font=font, fill=0)
+	
 	#image = image.rotate(270, expand=True)
 	epd.display(epd.getbuffer(image))
 	epd.sleep()
@@ -78,11 +83,12 @@ def main(interface):
 		chassis = neighbor.get("chassis", {})
 		port = neighbor.get("port", {})
 
-		sysname = next(iter(chassis), "Unknown").replace(".friendshipretirement.com", "")
+		sysname = next(iter(chassis), "Unknown").split(".", 1)[0]
 
 		port_id = port.get("id", {})
 		port_id = port_id.get("value", "Unknown") if isinstance(port_id, dict) else port_id
-
+		port_description = port.get("descr", "Unknown")
+		
 		vlan = neighbor.get("vlan", {})
 		vlan = vlan.get("vlan-id", "Unknown") if isinstance(vlan, dict) else vlan
 
@@ -91,10 +97,11 @@ def main(interface):
 	print(f"  Interface: {interface}")
 	print(f"System Name: {sysname}")
 	print(f"  Port Name: {port_id}")
+	print(f"       Desc: {port_description}")
 	print(f"       VLAN: {vlan}")
 	print(f"        VIA: {via}")
 
-	waveshare_display(interface, sysname, port_id, vlan, via)
+	waveshare_display(interface, sysname, port_id, vlan, via, port_description)
 
 if __name__ == "__main__":
 	main(interface)
